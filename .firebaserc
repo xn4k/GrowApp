@@ -1,5 +1,13 @@
 {
   "projects": {
-    "default": "growplaner-1423c"
-  }
+    "default": "sleeptimerwin"
+  },
+  "targets": {
+    "sleeptimerwin": {
+      "hosting": {
+        "growapp": ["growapp-sleeptimerwin"]
+      }
+    }
+  },
+  "etags": {}
 }

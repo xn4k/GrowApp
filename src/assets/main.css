@@ -1,35 +1,90 @@
-@import './base.css';
+@import "tailwindcss";
+@import "./base.css";
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
-}
-
-a,
-.blue {
-  text-decoration: none;
-  color: deepskyblue;
-  transition: 0.4s;
-  padding: 3px;
-}
-
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
-}
-
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
+@layer components {
+  .page-shell {
+    @apply mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12;
   }
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
+  .surface-card {
+    @apply rounded-2xl border p-5 sm:p-6;
+    border-color: var(--border);
+    background: linear-gradient(145deg, rgba(18, 34, 25, 0.94), rgba(11, 24, 17, 0.94));
+    box-shadow: var(--shadow);
+  }
+
+  .subtle-card {
+    @apply rounded-xl border p-4;
+    border-color: var(--border);
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.18em];
+    color: var(--accent);
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium;
+    color: #c9d9cf;
+  }
+
+  .field-control {
+    @apply w-full rounded-xl border px-3.5 py-2.5 transition;
+    border-color: var(--border-strong);
+    color: var(--text);
+    background: rgba(3, 12, 7, 0.58);
+  }
+
+  .field-control::placeholder {
+    color: #6f8476;
+  }
+
+  .field-control:hover {
+    border-color: rgba(116, 239, 159, 0.38);
+  }
+
+  .field-control:focus {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(116, 239, 159, 0.11);
+  }
+
+  .primary-button {
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition;
+    color: var(--accent-ink);
+    background: var(--accent);
+  }
+
+  .primary-button:hover:not(:disabled) {
+    background: #97f8b8;
+    transform: translateY(-1px);
+  }
+
+  .primary-button:disabled {
+    opacity: 0.45;
+  }
+
+  .secondary-button {
+    @apply inline-flex items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-semibold transition;
+    border-color: var(--border-strong);
+    color: #dcebe1;
+    background: rgba(255, 255, 255, 0.025);
+  }
+
+  .secondary-button:hover:not(:disabled) {
+    border-color: rgba(116, 239, 159, 0.5);
+    background: rgba(116, 239, 159, 0.08);
+  }
+
+  .danger-button {
+    @apply inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-semibold transition;
+    color: #ffb3b3;
+    background: rgba(255, 96, 96, 0.08);
+  }
+
+  .danger-button:hover:not(:disabled) {
+    color: #ffd1d1;
+    background: rgba(255, 96, 96, 0.16);
   }
 }

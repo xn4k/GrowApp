@@ -1,217 +1,345 @@
-<template>
-  <h1>Grow-Planner</h1>
-
-  <div class="mb-6 space-y-1">
-    <p class="text-sm text-neutral-400">Meine Freunde</p>
-    <p class="text-sm text-neutral-400">Alles, was hier passiert, ist noch ein Test.</p>
-    <p class="text-sm text-neutral-400">Ich überlege, einen kleinen Chat oder News-Feed hinzuzufügen.</p>
-    <p class="text-sm text-neutral-400">Chat - Done ;) Muss nur einiges dran fixen</p>
-    <p class="text-sm text-neutral-400">Vielleicht kommt auch eine Social-Wall oder ein Aktivitätslog dazu.</p>
-    <p>⚠️ Prototyp. Feedback willkommen – Änderungen jederzeit möglich.</p>
-  </div>
-  <GlobalChatFeed class="max-w-xl mx-auto" />
-
-  <div class="max-w-xl mx-auto mb-8">
-    <img
-      src="https://miro.medium.com/0*asGn9Td3i3o0zQKV"
-      alt="Work in progress"
-      class="block mx-auto w-1/2 max-w-xs rounded-lg opacity-90"
-    />
-    <div class="mt-2 text-sm text-neutral-400 text-center">Test rechte Seite</div>
-  </div>
-
-  <!-- Formular -->
-  <form
-    @submit.prevent="addGrow"
-    class="grid gap-3 max-w-md bg-neutral-900/40 border border-neutral-700 rounded-xl p-5"
-  >
-    <!-- Name -->
-    <div class="flex flex-col">
-      <label for="name" class="text-sm font-medium mb-1 text-neutral-300">Name des Grows</label>
-      <input
-        id="name"
-        v-model="name"
-        placeholder="z. B. Polar Gelato"
-        required
-        class="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2"
-      />
-    </div>
-
-    <!-- Startdatum -->
-    <div class="flex flex-col">
-      <label for="start" class="text-sm font-medium mb-1 text-neutral-300">Startdatum</label>
-      <input
-        id="start"
-        v-model="start"
-        type="date"
-        required
-        class="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2"
-      />
-    </div>
-
-    <!-- Vegetative Phase -->
-    <div class="flex flex-col">
-      <label for="veg" class="text-sm font-medium mb-1 text-neutral-300">Dauer Vegetative Phase (Tage)</label>
-      <input
-        id="veg"
-        v-model.number="veg"
-        type="number"
-        min="0"
-        placeholder="z. B. 21"
-        class="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2"
-      />
-    </div>
-
-    <!-- Blütephase -->
-    <div class="flex flex-col">
-      <label for="flower" class="text-sm font-medium mb-1 text-neutral-300">Dauer Blütephase (Tage)</label>
-      <input
-        id="flower"
-        v-model.number="flower"
-        type="number"
-        min="0"
-        placeholder="z. B. 56"
-        class="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2"
-      />
-    </div>
-
-    <!-- Status -->
-    <div class="flex flex-col">
-      <label for="status" class="text-sm font-medium mb-1 text-neutral-300">Status</label>
-      <select
-        id="status"
-        v-model="status"
-        class="rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2"
-      >
-        <option value="planned">Geplant</option>
-        <option value="running">Läuft</option>
-        <option value="harvested">Geerntet</option>
-        <option value="aborted">Abgebrochen</option>
-      </select>
-    </div>
-
-    <!-- Erntedatum -->
-    <p class="text-sm text-neutral-400">
-      Voraussichtliches Erntedatum:
-      <strong class="text-neutral-200">{{ harvest }}</strong>
-    </p>
-
-    <!-- Button -->
-    <button
-      type="submit"
-      class="mt-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2 rounded-md"
-    >
-      Speichern
-    </button>
-
-    <!-- Statistik -->
-    <div class="bg-neutral-800 p-4 rounded-xl border border-neutral-700">
-      <h2 class="text-lg font-semibold mb-2 text-neutral-100">Statistik</h2>
-      <p class="text-sm text-neutral-400">Gesamt: {{ store.grows.length }}</p>
-      <p class="text-sm text-neutral-400">Aktiv: {{ store.grows.filter(g => g.status === 'running').length }}</p>
-      <p class="text-sm text-neutral-400">Abgeschlossen: {{ store.grows.filter(g => g.status === 'harvested').length }}</p>
-    </div>
-  </form>
-
-  <!-- Liste -->
-  <ul class="grid gap-2 pl-0 list-none mt-6">
-    <li v-for="g in store.grows" :key="g.id" class="border rounded p-3">
-      <div class="flex items-start gap-4">
-        <div class="flex-1 min-w-0">
-          <div class="font-semibold">{{ g.name }}</div>
-          <div class="text-xs opacity-75 truncate">
-            Start: {{ g.startDate.slice(0,10) }} · Veg: {{ g.vegDays }} · Flower: {{ g.flowerDays }} ·
-            Harvest: {{ computeHarvest(g.startDate, g.vegDays, g.flowerDays) }}
-          </div>
-
-          <label class="block text-sm font-medium mt-2">Notizen</label>
-          <textarea
-            v-model="g.notes"
-            rows="3"
-            placeholder="Geruch, Stretch, EC/PH, Auffälligkeiten..."
-            class="w-full rounded border p-2"
-            @blur="onBlurNotes(g)"
-          />
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="text-xs px-2 py-0.5 rounded-full border">{{ g.status }}</span>
-          <select
-            :value="g.status"
-            @change="onChangeStatus(g.id, ($event.target as HTMLSelectElement).value)"
-            class="text-xs max-w-[140px]"
-          >
-            <option value="planned">planned</option>
-            <option value="running">running</option>
-            <option value="harvested">harvested</option>
-            <option value="aborted">aborted</option>
-          </select>
-          <button type="button" @click="store.remove(g.id)" class="text-red-500 text-xs hover:underline">
-            Löschen
-          </button>
-        </div>
-      </div>
-    </li>
-  </ul>
-</template>
-
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { useGrowsStore, type GrowStatus, type Grow } from '@/stores/grows'
-import { harvestDateISO } from '@/utils/grow'
+import { computed, onMounted, ref } from 'vue'
+import { format } from 'date-fns'
 import GlobalChatFeed from '@/components/GlobalChatFeed.vue'
+import {
+  isGrowStatus,
+  useGrowsStore,
+  type Grow,
+  type GrowStatus,
+} from '@/stores/grows'
+import {
+  cycleSnapshot,
+  harvestDateISO,
+  type CycleSnapshot,
+} from '@/utils/grow'
 
+type FilterValue = 'all' | GrowStatus
 
-const auth = useAuthStore()
 const store = useGrowsStore()
+const name = ref('')
+const start = ref(format(new Date(), 'yyyy-MM-dd'))
+const veg = ref(28)
+const flower = ref(56)
+const status = ref<GrowStatus>('running')
+const filter = ref<FilterValue>('all')
+const saving = ref(false)
+const formError = ref('')
+const savingNotes = ref<string[]>([])
+const savingStatuses = ref<string[]>([])
+const deleting = ref<string[]>([])
 
-// Formular-States
-const name   = ref('')
-const start  = ref<string>(new Date().toISOString().slice(0,10)) // YYYY-MM-DD
-const veg    = ref<number>(0)
-const flower = ref<number>(0)
-const status = ref<GrowStatus>('planned')
+const statusLabels: Record<GrowStatus, string> = {
+  planned: 'Geplant',
+  running: 'Aktiv',
+  harvested: 'Geerntet',
+  aborted: 'Abgebrochen',
+}
 
-onMounted(async () => {
-  if (!auth.user) return
-  await store.load()
+const harvest = computed(() => harvestDateISO(start.value, veg.value, flower.value))
+const activeCount = computed(() => store.grows.filter((grow) => grow.status === 'running').length)
+const harvestedCount = computed(() => store.grows.filter((grow) => grow.status === 'harvested').length)
+const filteredGrows = computed(() => {
+  if (filter.value === 'all') return store.grows
+  return store.grows.filter((grow) => grow.status === filter.value)
 })
 
-// Erntedatum aus Formular-Inputs (robust, kein toISOString-Shift)
-const harvest = computed(() => {
-  if (!start.value) return '—'
-  const d = harvestDateISO(start.value, veg.value, flower.value)
-  return d ?? '—'
+onMounted(async () => {
+  try {
+    await store.load()
+  } catch {
+    // Der Store zeigt die passende Fehlermeldung im Dashboard.
+  }
 })
 
 async function addGrow() {
-  if (!name.value.trim() || !start.value) return
-  await store.add({
-    name: name.value.trim(),
-    startDate: start.value,                // direkt YYYY-MM-DD speichern
-    vegDays: Number(veg.value) || 0,
-    flowerDays: Number(flower.value) || 0,
-    status: status.value,
-    notes: '',
-  })
-  // Formular zurücksetzen
-  name.value = ''
-  veg.value = 0
-  flower.value = 0
-  status.value = 'planned'
+  formError.value = ''
+  if (!name.value.trim()) return
+
+  const vegDays = Math.max(0, Math.min(365, Math.round(Number(veg.value) || 0)))
+  const flowerDays = Math.max(0, Math.min(365, Math.round(Number(flower.value) || 0)))
+  saving.value = true
+
+  try {
+    await store.add({
+      name: name.value.trim().slice(0, 80),
+      startDate: start.value,
+      vegDays,
+      flowerDays,
+      status: status.value,
+      notes: '',
+    })
+    name.value = ''
+  } catch {
+    formError.value = 'Der Grow konnte nicht angelegt werden.'
+  } finally {
+    saving.value = false
+  }
 }
 
-async function onBlurNotes(g: Grow) {
-  const notes = (g.notes ?? '').trim()
-  await store.updateNotes(g.id, notes)     // <- richtige Action
+async function saveNotes(grow: Grow) {
+  if (savingNotes.value.includes(grow.id)) return
+  savingNotes.value.push(grow.id)
+
+  try {
+    grow.notes = grow.notes.trim().slice(0, 4000)
+    await store.updateNotes(grow.id, grow.notes)
+  } catch {
+    // Der Store zeigt die passende Fehlermeldung im Dashboard.
+  } finally {
+    savingNotes.value = savingNotes.value.filter((id) => id !== grow.id)
+  }
 }
 
-async function onChangeStatus(id: string, value: string) {
-  await store.updateStatus(id, value as GrowStatus)
+async function changeStatus(grow: Grow, value: unknown) {
+  if (!isGrowStatus(value) || savingStatuses.value.includes(grow.id)) return
+  savingStatuses.value.push(grow.id)
+
+  try {
+    await store.updateStatus(grow.id, value)
+  } catch {
+    // Der Store zeigt die passende Fehlermeldung im Dashboard.
+  } finally {
+    savingStatuses.value = savingStatuses.value.filter((id) => id !== grow.id)
+  }
 }
 
-function computeHarvest(startISO: string, vegDays: number, flowerDays: number) {
-  return harvestDateISO(startISO, vegDays, flowerDays) ?? '—'
+async function removeGrow(grow: Grow) {
+  if (!window.confirm('„' + grow.name + '“ wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) return
+
+  deleting.value.push(grow.id)
+  try {
+    await store.deleteGrow(grow.id)
+  } catch {
+    // Der Store zeigt die passende Fehlermeldung im Dashboard.
+  } finally {
+    deleting.value = deleting.value.filter((id) => id !== grow.id)
+  }
+}
+
+function snapshot(grow: Grow): CycleSnapshot {
+  return cycleSnapshot(grow.startDate, grow.vegDays, grow.flowerDays)
+}
+
+function phaseLabel(grow: Grow) {
+  if (grow.status === 'harvested') return 'Geerntet'
+  if (grow.status === 'aborted') return 'Gestoppt'
+  if (grow.status === 'planned') return 'Geplant'
+  return snapshot(grow).phaseLabel
+}
+
+function remainingLabel(grow: Grow) {
+  if (grow.status === 'harvested') return 'Abgeschlossen'
+  if (grow.status === 'aborted') return 'Gestoppt'
+  const days = snapshot(grow).remainingDays
+  return days === 0 ? 'Erntefenster' : 'Noch ca. ' + days + ' Tage'
+}
+
+function progress(grow: Grow) {
+  if (grow.status === 'harvested') return 100
+  return snapshot(grow).progress
+}
+
+function statusTone(growStatus: GrowStatus) {
+  if (growStatus === 'running') return 'border-[#74ef9f]/20 bg-[#74ef9f]/8 text-[#74ef9f]'
+  if (growStatus === 'harvested') return 'border-sky-300/20 bg-sky-300/8 text-sky-200'
+  if (growStatus === 'aborted') return 'border-red-300/20 bg-red-300/8 text-red-200'
+  return 'border-amber-200/20 bg-amber-200/8 text-amber-100'
 }
 </script>
+
+<template>
+  <div class="page-shell">
+    <section class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="eyebrow">Persönliches Dashboard</p>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Mein Growboard</h1>
+        <p class="mt-2 max-w-2xl text-[#91a99a]">Zyklen planen, Fortschritt einordnen und Beobachtungen direkt am Grow festhalten.</p>
+      </div>
+      <label class="w-full sm:w-44">
+        <span class="field-label">Ansicht filtern</span>
+        <select v-model="filter" class="field-control">
+          <option value="all">Alle Grows</option>
+          <option value="planned">Geplant</option>
+          <option value="running">Aktiv</option>
+          <option value="harvested">Geerntet</option>
+          <option value="aborted">Abgebrochen</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="mt-7 grid gap-3 sm:grid-cols-3">
+      <div class="subtle-card">
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#718577]">Gesamt</p>
+        <p class="mt-2 text-3xl font-semibold">{{ store.grows.length }}</p>
+      </div>
+      <div class="subtle-card">
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#718577]">Aktiv</p>
+        <p class="mt-2 text-3xl font-semibold text-[#74ef9f]">{{ activeCount }}</p>
+      </div>
+      <div class="subtle-card">
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#718577]">Geerntet</p>
+        <p class="mt-2 text-3xl font-semibold">{{ harvestedCount }}</p>
+      </div>
+    </section>
+
+    <p v-if="store.error" class="mt-5 rounded-xl border border-red-300/15 bg-red-300/7 px-4 py-3 text-sm text-[#ffaaaa]" role="alert">
+      {{ store.error }}
+    </p>
+
+    <div class="mt-7 grid items-start gap-6 lg:grid-cols-[22rem_1fr]">
+      <aside class="surface-card lg:sticky lg:top-24">
+        <p class="eyebrow">Neuer Eintrag</p>
+        <h2 class="mt-2 text-xl font-semibold">Grow anlegen</h2>
+        <p class="mt-1 text-sm text-[#718577]">Die Werte bleiben später jederzeit anpassbar.</p>
+
+        <form class="mt-6 space-y-4" @submit.prevent="addGrow">
+          <div>
+            <label class="field-label" for="grow-name">Name</label>
+            <input id="grow-name" v-model="name" class="field-control" maxlength="80" placeholder="z. B. Polar Gelato" required>
+          </div>
+
+          <div>
+            <label class="field-label" for="grow-start">Startdatum</label>
+            <input id="grow-start" v-model="start" class="field-control" type="date" required>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="field-label" for="veg-days">Vegetation</label>
+              <div class="relative">
+                <input id="veg-days" v-model.number="veg" class="field-control pr-12" type="number" min="0" max="365" required>
+                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#718577]">Tage</span>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="flower-days">Blüte</label>
+              <div class="relative">
+                <input id="flower-days" v-model.number="flower" class="field-control pr-12" type="number" min="0" max="365" required>
+                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#718577]">Tage</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="grow-status">Status</label>
+            <select id="grow-status" v-model="status" class="field-control">
+              <option value="planned">Geplant</option>
+              <option value="running">Aktiv</option>
+              <option value="harvested">Geerntet</option>
+              <option value="aborted">Abgebrochen</option>
+            </select>
+          </div>
+
+          <div class="subtle-card !p-3.5">
+            <p class="text-xs text-[#718577]">Voraussichtliches Erntefenster</p>
+            <p class="mt-1 font-semibold text-[#dce9df]">{{ harvest }}</p>
+          </div>
+
+          <p v-if="formError" class="text-sm text-[#ffaaaa]" role="alert">{{ formError }}</p>
+
+          <button class="primary-button w-full" type="submit" :disabled="saving">
+            {{ saving ? 'Wird gespeichert…' : 'Grow speichern' }}
+          </button>
+        </form>
+      </aside>
+
+      <section aria-labelledby="grow-list-heading">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 id="grow-list-heading" class="text-xl font-semibold">Deine Grows</h2>
+          <span class="text-sm text-[#718577]">{{ filteredGrows.length }} Einträge</span>
+        </div>
+
+        <div v-if="store.loading" class="surface-card grid min-h-52 place-items-center text-sm text-[#718577]">
+          Grow-Daten werden geladen…
+        </div>
+
+        <div v-else-if="filteredGrows.length === 0" class="surface-card grid min-h-52 place-items-center text-center">
+          <div>
+            <p class="text-lg font-semibold">Hier ist noch Platz.</p>
+            <p class="mt-1 max-w-sm text-sm leading-6 text-[#718577]">
+              {{ filter === 'all' ? 'Lege links deinen ersten Grow an.' : 'Für diesen Filter gibt es noch keine Einträge.' }}
+            </p>
+          </div>
+        </div>
+
+        <div v-else class="space-y-4">
+          <article v-for="grow in filteredGrows" :key="grow.id" class="surface-card">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="truncate text-xl font-semibold">{{ grow.name }}</h3>
+                  <span class="rounded-full border px-2.5 py-1 text-[11px] font-semibold" :class="statusTone(grow.status)">
+                    {{ phaseLabel(grow) }}
+                  </span>
+                </div>
+                <p class="mt-1 text-sm text-[#718577]">
+                  Start {{ grow.startDate }} · Veg {{ grow.vegDays }} T. · Blüte {{ grow.flowerDays }} T.
+                </p>
+              </div>
+
+              <select
+                class="field-control !w-auto min-w-32 !py-2 text-sm"
+                :value="grow.status"
+                :disabled="savingStatuses.includes(grow.id)"
+                :aria-label="'Status von ' + grow.name"
+                @change="changeStatus(grow, ($event.target as HTMLSelectElement).value)"
+              >
+                <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
+              </select>
+            </div>
+
+            <div class="mt-5">
+              <div class="mb-2 flex items-center justify-between text-sm">
+                <span class="text-[#91a99a]">{{ remainingLabel(grow) }}</span>
+                <strong>{{ progress(grow) }} %</strong>
+              </div>
+              <div class="h-2 overflow-hidden rounded-full bg-white/7">
+                <div
+                  class="h-full rounded-full bg-gradient-to-r from-[#3dd879] to-[#9bf7b9] transition-[width] duration-500"
+                  :style="{ width: progress(grow) + '%' }"
+                ></div>
+              </div>
+              <p class="mt-2 text-xs text-[#718577]">Prognose: {{ harvestDateISO(grow.startDate, grow.vegDays, grow.flowerDays) }}</p>
+            </div>
+
+            <div class="mt-5">
+              <div class="mb-1.5 flex items-center justify-between">
+                <label class="text-sm font-medium" :for="'notes-' + grow.id">Notizen</label>
+                <span v-if="savingNotes.includes(grow.id)" class="text-xs text-[#718577]">Speichert…</span>
+              </div>
+              <textarea
+                :id="'notes-' + grow.id"
+                v-model="grow.notes"
+                class="field-control min-h-24 resize-y"
+                maxlength="4000"
+                rows="3"
+                placeholder="Geruch, Stretch, EC/pH, Auffälligkeiten…"
+                @blur="saveNotes(grow)"
+              ></textarea>
+            </div>
+
+            <div class="mt-4 flex justify-end border-t border-white/7 pt-4">
+              <button
+                type="button"
+                class="danger-button"
+                :disabled="deleting.includes(grow.id)"
+                @click="removeGrow(grow)"
+              >
+                {{ deleting.includes(grow.id) ? 'Wird gelöscht…' : 'Grow löschen' }}
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section class="mt-8">
+      <div class="mb-4">
+        <p class="eyebrow">Community</p>
+        <h2 class="mt-1 text-xl font-semibold">Austausch mit Mitgliedern</h2>
+      </div>
+      <GlobalChatFeed />
+    </section>
+  </div>
+</template>

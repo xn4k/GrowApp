@@ -1,135 +1,128 @@
-# 🌱 Grow-Planner
+# Plantlog
 
-Ein minimalistischer **Grow-Manager** für deine Pflanzen — entwickelt mit **Vue 3**, **Vite**, **Pinia** und **Firebase Firestore**.  
-Tracke jeden Grow mit Startdatum, Phasenlängen, Status und Notizen.  
-Das Tool berechnet automatisch das voraussichtliche Erntedatum und speichert alles sicher in deiner Cloud.
+Plantlog ist ein privates Grow-Journal für Pflanzenzyklen. Die Vue-App verbindet ein
+übersichtliches Growboard mit Firebase Authentication, benutzergetrennten Firestore-Daten
+und einem moderierbaren Mitglieder-Chat.
 
----
+## Aktueller Stand
 
-## 🚀 Features
+Version **0.10.0** ist der erste größere Fundament-Umbau:
 
-- 🔐 **Login & Registrierung** über Firebase Auth (E-Mail / Passwort + Google Sign-In)
-- 🌿 **Grow-Management**: Name, Startdatum, Veg- und Blütephase, Status, Notizen
-- 📅 **Automatische Ernte-Berechnung** (über `date-fns`)
-- 💾 **Persistente Speicherung** in Firestore  
-  → pro Benutzer ein eigener Datensatz: `/users/{uid}/grows`
-- 📝 **Notizfeld** mit Auto-Save oder optionalem Speichern-Button
-- 📊 **Statistik-Sektion**: Gesamt, aktiv, geerntet
-- ☁️ **Lokale Migration**: alte LocalStorage-Daten können übernommen werden
-- 🔮 **Erweiterbar**: Public Feed, Activity-Log, Chat (geplant)
+- neues responsives Plantlog-Design statt Vue-Starterlayout
+- funktionierendes Tailwind CSS 4
+- Login und Registrierung mit Anzeigename, E-Mail/Passwort oder Google
+- persönliche Grow-Liste unter `/users/{uid}/grows`
+- Zyklusfortschritt, ungefähre Restzeit und Erntefenster
+- Notizen und Status direkt am Grow
+- Mitglieder-Chat ohne öffentliche E-Mail-Adressen
+- eigene Nachrichten können gelöscht werden
+- Administratoren können alle Chat-Nachrichten löschen
+- versionierte Firestore Rules mit Feld-, Typ- und Längenvalidierung
 
----
+Vorhandene Grow-Dokumente mit dem bisherigen Schema bleiben lesbar.
 
-## 🧠 Tech Stack
+## Stack
 
-| Kategorie | Technologie |
-|------------|-------------|
-| Frontend | Vue 3 (Composition API), Vite |
-| State | Pinia |
-| Backend | Firebase Auth & Firestore |
-| UI | TailwindCSS |
-| Utils | date-fns |
-| Sprache | TypeScript |
+- Vue 3, Vue Router und Pinia
+- TypeScript und Vite
+- Tailwind CSS 4
+- Firebase Authentication und Cloud Firestore
+- date-fns
+- Vitest, ESLint und Oxlint
+- Firebase Hosting
 
----
+## Lokal starten
 
-## 🏗️ Projektstruktur
-
-growapp/
-├── src/
-│ ├── assets/
-│ ├── components/
-│ ├── views/
-│ │ ├── LoginView.vue
-│ │ ├── PlannerView.vue ← Hauptansicht (Form + Liste)
-│ │ └── PublicFeed.vue ← optionaler globaler Feed
-│ ├── stores/
-│ │ ├── auth.ts ← Firebase-Login + Session
-│ │ └── grows.ts ← Firestore-CRUD + State
-│ ├── lib/
-│ │ └── firebase.ts ← Firebase-Initialisierung
-│ ├── utils/
-│ │ └── grow.ts ← harvestDateISO()
-│ ├── router/
-│ │ └── index.ts
-│ ├── App.vue
-│ └── main.ts
-├── index.html
-├── package.json
-├── README.md
-└── vite.config.ts
-
-
-```
-
----
-
-## ⚙️ Installation & Setup
+Voraussetzungen: Node.js 20.19 oder neuer sowie npm.
 
 ```bash
-# Repository klonen
-git clone https://github.com/<dein-user>/grow-planner.git
-cd grow-planner
-
-# Abhängigkeiten installieren
 npm install
-
-# Dev-Server starten
 npm run dev
-
-# Build für Deployment
-npm run build
-
-```
-Firebase-Setup
-
-Firebase Console
- öffnen
-
-Neues Projekt anlegen
-
-Authentication aktivieren (E-Mail/Passwort + Google)
-
-Firestore Database aktivieren
-
-Konfiguration in src/lib/firebase.ts eintragen:
-
-Passe deine Konfiguration in src/lib/firebase.ts an und setze korrekte Firestore-Regeln.
-```
-const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-}
-
-```
-Firestore-Regeln festlegen:
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/grows/{growId} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-
-    match /publicFeed/{postId} {
-      allow read: if true;
-      allow create: if request.auth != null
-        && request.resource.data.uid == request.auth.uid;
-      allow update, delete: if request.auth != null
-        && resource.data.uid == request.auth.uid;
-    }
-  }
-}
-
 ```
 
+Die lokale App läuft standardmäßig unter <http://localhost:5173>.
 
+### Umgebungsvariablen
 
+Eine lokale `.env`-Datei wird nicht eingecheckt. Erforderlich sind:
 
-Lizenz
+```dotenv
+VITE_FB_API_KEY=
+VITE_FB_AUTH_DOMAIN=
+VITE_FB_PROJECT_ID=
+VITE_FB_APP_ID=
+```
 
-MIT © Mikhail Zhivoderov
+Die Firebase-Webkonfiguration ist kein Servergeheimnis. Sicherheit entsteht durch
+Authentication und die mitgelieferten Firestore Rules. Service-Account-Schlüssel gehören
+niemals in dieses Repository.
+
+## Firebase einrichten
+
+1. E-Mail/Passwort und optional Google unter Firebase Authentication aktivieren.
+2. Cloud Firestore anlegen.
+3. Rules und Indexe deployen:
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes
+```
+
+4. Für einen Administrator die Schritte in [FIREBASE_ADMIN.md](./FIREBASE_ADMIN.md) ausführen.
+5. Hosting veröffentlichen:
+
+```bash
+firebase deploy --only hosting:growapp
+```
+
+Live: <https://growapp-sleeptimerwin.web.app>
+
+Firebase führt vor einem Hosting-Deployment automatisch den Produktionsbuild aus.
+
+## Datenmodell
+
+```text
+admins/{uid}
+  enabled: true
+
+users/{uid}
+  displayName
+  updatedAt
+
+users/{uid}/grows/{growId}
+  name
+  startDate
+  vegDays
+  flowerDays
+  status
+  notes
+  createdAt
+  updatedAt
+
+globalMessages/{messageId}
+  text
+  userId
+  userName
+  createdAt
+```
+
+Admin-Dokumente können nicht durch den Webclient erstellt oder verändert werden.
+
+## Qualitätschecks
+
+```bash
+npm run check
+npm audit
+```
+
+`npm run check` führt TypeScript, Oxlint, ESLint, Unit-Tests und den Produktionsbuild
+nacheinander aus.
+
+## Nächste Ausbaustufe
+
+- Cabinets beziehungsweise Zelte
+- einzelne Pflanzen mit tatsächlichem Phasenbeginn
+- frei definierbare Zyklusvorlagen
+- Ereignis-Timeline für Gießen, Düngung, Fotos und Beobachtungen
+- Profilseite zum Ändern des Anzeigenamens
+- Chat-Meldungen, Moderationsprotokoll und Pagination
+- Firestore-Emulator-Tests für Security Rules

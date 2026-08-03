@@ -1,7 +1,6 @@
-// Minimal & modular
-import { initializeApp } from 'firebase/app'
+import { getApp, getApps, initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
-import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore'
+import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FB_API_KEY,
@@ -10,13 +9,7 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FB_APP_ID,
 }
 
-export const app = initializeApp(firebaseConfig)
-
+export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig)
 export const auth = getAuth(app)
 export const googleProvider = new GoogleAuthProvider()
 export const db = getFirestore(app)
-
-// Optional Offline-Cache
-enableIndexedDbPersistence(db).catch(() => {
-  /* stillt bleiben, z.B. in privaten Tabs */
-})

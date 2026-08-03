@@ -1,73 +1,25 @@
-<template>
-  <section class="mt-8">
-    <div class="bg-neutral-900 border border-neutral-700 rounded-xl flex flex-col h-72">
-      <header class="px-3 py-2 border-b border-neutral-700 flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-neutral-100">
-          Globaler Chat (Beta)
-        </h2>
-        <span class="text-[10px] text-neutral-500">
-          Alle eingeloggten User sehen das
-        </span>
-      </header>
-
-      <!-- Messages -->
-      <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1 text-sm">
-        <p v-if="!chat.isLoaded" class="text-neutral-500 text-xs">
-          Lade Nachrichten...
-        </p>
-
-        <p v-else-if="chat.messages.length === 0" class="text-neutral-500 text-xs">
-          Noch keine Nachrichten. Sei der Erste.
-        </p>
-
-        <div
-          v-for="m in chat.messages"
-          :key="m.id"
-          class="text-neutral-200"
-        >
-          <div class="text-xs text-neutral-400">
-            <span class="font-semibold text-emerald-300">
-              {{ m.userName || 'User' }}
-            </span>
-            <span v-if="m.createdAt" class="ml-1 text-neutral-500">
-              · {{ formatTime(m.createdAt) }}
-            </span>
-          </div>
-          <p class="text-sm break-words">
-            {{ m.text }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Input -->
-      <form
-        class="border-t border-neutral-700 p-2 flex gap-2"
-        @submit.prevent="handleSubmit"
-      >
-        <input
-          v-model="draft"
-          type="text"
-          class="flex-1 bg-neutral-800 text-sm px-2 py-1 rounded-md outline-none border border-neutral-700 focus:border-emerald-400"
-          placeholder="Kurz was droppen..."
-        />
-        <button
-          type="submit"
-          class="px-3 py-1 text-xs rounded-md bg-emerald-500 text-black font-semibold disabled:opacity-40"
-          :disabled="!canSend"
-        >
-          Senden
-        </button>
-      </form>
-    </div>
-  </section>
-</template>
-
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, computed } from 'vue'
-import { useChatStore } from '@/stores/chat'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { useChatStore, type ChatMessage } from '@/stores/chat'
 
+const auth = useAuthStore()
 const chat = useChatStore()
 const draft = ref('')
+const feed = ref<HTMLElement | null>(null)
+
+const canSend = computed(() => {
+  const length = draft.value.trim().length
+  return length > 0 && length <= 500 && !chat.sending
+})
+
+watch(
+  () => chat.messages.length,
+  async () => {
+    await nextTick()
+    if (feed.value) feed.value.scrollTop = feed.value.scrollHeight
+  },
+)
 
 onMounted(() => {
   chat.initListener()
@@ -77,23 +29,137 @@ onBeforeUnmount(() => {
   chat.dispose()
 })
 
-const canSend = computed(() => draft.value.trim().length > 0)
-
 async function handleSubmit() {
   if (!canSend.value) return
+
   try {
     await chat.send(draft.value)
     draft.value = ''
-  } catch (e) {
-    console.error(e)
-    // Optional: Toast / Fehleranzeige
+  } catch {
+    // Der Store zeigt die passende Fehlermeldung direkt im Chat an.
   }
 }
 
-function formatTime(d: Date) {
-  return d.toLocaleTimeString('de-DE', {
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+async function handleDelete(message: ChatMessage) {
+  const action = auth.user?.isAdmin && auth.user.uid !== message.userId
+    ? 'Diese Nachricht als Administrator löschen?'
+    : 'Deine Nachricht löschen?'
+
+  if (!window.confirm(action)) return
+
+  try {
+    await chat.deleteMessage(message)
+  } catch {
+    // Der Store zeigt die passende Fehlermeldung direkt im Chat an.
+  }
+}
+
+function isOwnMessage(message: ChatMessage) {
+  return auth.user?.uid === message.userId
+}
+
+function formatTime(date: Date) {
+  const today = new Date()
+  const sameDay = date.toDateString() === today.toDateString()
+
+  return new Intl.DateTimeFormat('de-DE', sameDay
+    ? { hour: '2-digit', minute: '2-digit' }
+    : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+  ).format(date)
 }
 </script>
+
+<template>
+  <section class="surface-card !p-0" aria-labelledby="chat-heading">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-5 py-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="size-2 rounded-full bg-[#74ef9f] shadow-[0_0_12px_rgba(116,239,159,.7)]"></span>
+          <h2 id="chat-heading" class="font-semibold">Mitglieder-Chat</h2>
+          <span class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#91a99a]">
+            Beta
+          </span>
+        </div>
+        <p class="mt-1 text-xs text-[#718577]">Anzeigenamen statt öffentlicher E-Mail-Adressen</p>
+      </div>
+      <span v-if="auth.user?.isAdmin" class="rounded-full border border-[#74ef9f]/20 bg-[#74ef9f]/8 px-2.5 py-1 text-xs font-semibold text-[#74ef9f]">
+        Admin-Modus
+      </span>
+    </header>
+
+    <div ref="feed" class="h-80 space-y-3 overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite">
+      <div v-if="!chat.isLoaded" class="grid h-full place-items-center text-sm text-[#718577]">
+        Nachrichten werden geladen…
+      </div>
+
+      <div v-else-if="chat.messages.length === 0" class="grid h-full place-items-center text-center">
+        <div>
+          <p class="font-medium">Noch ziemlich ruhig hier.</p>
+          <p class="mt-1 text-sm text-[#718577]">Schreib die erste Nachricht.</p>
+        </div>
+      </div>
+
+      <article
+        v-for="message in chat.messages"
+        v-else
+        :key="message.id"
+        class="group flex gap-2.5"
+        :class="{ 'flex-row-reverse': isOwnMessage(message) }"
+      >
+        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/6 text-xs font-bold text-[#b8cabd]">
+          {{ message.userName.slice(0, 1).toUpperCase() }}
+        </span>
+        <div class="max-w-[82%]" :class="{ 'text-right': isOwnMessage(message) }">
+          <div class="mb-1 flex items-center gap-2 text-xs text-[#718577]" :class="{ 'justify-end': isOwnMessage(message) }">
+            <strong class="font-semibold text-[#a9bbae]">{{ message.userName }}</strong>
+            <span v-if="message.createdAt">{{ formatTime(message.createdAt) }}</span>
+            <button
+              v-if="chat.canDelete(message)"
+              type="button"
+              class="transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
+              :class="chat.deletingIds.includes(message.id) ? 'cursor-wait text-[#718577]' : 'text-[#ff9999] hover:text-[#ffc0c0]'"
+              :disabled="chat.deletingIds.includes(message.id)"
+              :aria-label="'Nachricht von ' + message.userName + ' löschen'"
+              @click="handleDelete(message)"
+            >
+              {{ chat.deletingIds.includes(message.id) ? '…' : 'Löschen' }}
+            </button>
+          </div>
+          <p
+            class="rounded-2xl px-3.5 py-2.5 text-left text-sm leading-6"
+            :class="isOwnMessage(message) ? 'rounded-tr-md bg-[#74ef9f] text-[#06150c]' : 'rounded-tl-md bg-white/6 text-[#dce9df]'"
+          >
+            {{ message.text }}
+          </p>
+        </div>
+      </article>
+    </div>
+
+    <p v-if="chat.error" class="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-xs text-[#ffaaaa]" role="alert">
+      {{ chat.error }}
+    </p>
+
+    <form class="border-t border-white/8 p-3 sm:p-4" @submit.prevent="handleSubmit">
+      <div class="flex items-end gap-2">
+        <div class="min-w-0 flex-1">
+          <label class="sr-only" for="chat-message">Nachricht</label>
+          <textarea
+            id="chat-message"
+            v-model="draft"
+            class="field-control min-h-11 resize-none !py-2.5"
+            rows="1"
+            maxlength="500"
+            placeholder="Schreib etwas in die Runde…"
+            @keydown.enter.exact.prevent="handleSubmit"
+          ></textarea>
+        </div>
+        <button class="primary-button h-11 shrink-0 !px-4" type="submit" :disabled="!canSend">
+          {{ chat.sending ? '…' : 'Senden' }}
+        </button>
+      </div>
+      <p v-if="draft.length >= 400" class="mt-1.5 text-right text-[11px]" :class="draft.length > 500 ? 'text-[#ff9999]' : 'text-[#718577]'">
+        {{ draft.length }} / 500
+      </p>
+    </form>
+  </section>
+</template>
