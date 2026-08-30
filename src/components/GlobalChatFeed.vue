@@ -41,9 +41,10 @@ async function handleSubmit() {
 }
 
 async function handleDelete(message: ChatMessage) {
-  const action = auth.user?.isAdmin && auth.user.uid !== message.userId
-    ? 'Diese Nachricht als Administrator löschen?'
-    : 'Deine Nachricht löschen?'
+  const action =
+    auth.user?.isAdmin && auth.user.uid !== message.userId
+      ? 'Diese Nachricht als Administrator löschen?'
+      : 'Deine Nachricht löschen?'
 
   if (!window.confirm(action)) return
 
@@ -62,27 +63,38 @@ function formatTime(date: Date) {
   const today = new Date()
   const sameDay = date.toDateString() === today.toDateString()
 
-  return new Intl.DateTimeFormat('de-DE', sameDay
-    ? { hour: '2-digit', minute: '2-digit' }
-    : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+  return new Intl.DateTimeFormat(
+    'de-DE',
+    sameDay
+      ? { hour: '2-digit', minute: '2-digit' }
+      : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' },
   ).format(date)
 }
 </script>
 
 <template>
-  <section class="surface-card !p-0" aria-labelledby="chat-heading">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-5 py-4">
+  <section class="surface-card chat-shell !p-0" aria-labelledby="chat-heading">
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-white/8 px-5 py-4"
+    >
       <div>
         <div class="flex items-center gap-2">
-          <span class="size-2 rounded-full bg-[#74ef9f] shadow-[0_0_12px_rgba(116,239,159,.7)]"></span>
+          <span
+            class="chat-live size-2 rounded-full bg-[#74ef9f] shadow-[0_0_12px_rgba(116,239,159,.7)]"
+          ></span>
           <h2 id="chat-heading" class="font-semibold">Mitglieder-Chat</h2>
-          <span class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#91a99a]">
+          <span
+            class="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#91a99a]"
+          >
             Beta
           </span>
         </div>
         <p class="mt-1 text-xs text-[#718577]">Anzeigenamen statt öffentlicher E-Mail-Adressen</p>
       </div>
-      <span v-if="auth.user?.isAdmin" class="rounded-full border border-[#74ef9f]/20 bg-[#74ef9f]/8 px-2.5 py-1 text-xs font-semibold text-[#74ef9f]">
+      <span
+        v-if="auth.user?.isAdmin"
+        class="rounded-full border border-[#74ef9f]/20 bg-[#74ef9f]/8 px-2.5 py-1 text-xs font-semibold text-[#74ef9f]"
+      >
         Admin-Modus
       </span>
     </header>
@@ -92,7 +104,10 @@ function formatTime(date: Date) {
         Nachrichten werden geladen…
       </div>
 
-      <div v-else-if="chat.messages.length === 0" class="grid h-full place-items-center text-center">
+      <div
+        v-else-if="chat.messages.length === 0"
+        class="grid h-full place-items-center text-center"
+      >
         <div>
           <p class="font-medium">Noch ziemlich ruhig hier.</p>
           <p class="mt-1 text-sm text-[#718577]">Schreib die erste Nachricht.</p>
@@ -103,21 +118,30 @@ function formatTime(date: Date) {
         v-for="message in chat.messages"
         v-else
         :key="message.id"
-        class="group flex gap-2.5"
+        class="chat-message group flex gap-2.5"
         :class="{ 'flex-row-reverse': isOwnMessage(message) }"
       >
-        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-white/6 text-xs font-bold text-[#b8cabd]">
+        <span
+          class="grid size-8 shrink-0 place-items-center rounded-full bg-white/6 text-xs font-bold text-[#b8cabd]"
+        >
           {{ message.userName.slice(0, 1).toUpperCase() }}
         </span>
         <div class="max-w-[82%]" :class="{ 'text-right': isOwnMessage(message) }">
-          <div class="mb-1 flex items-center gap-2 text-xs text-[#718577]" :class="{ 'justify-end': isOwnMessage(message) }">
+          <div
+            class="mb-1 flex items-center gap-2 text-xs text-[#718577]"
+            :class="{ 'justify-end': isOwnMessage(message) }"
+          >
             <strong class="font-semibold text-[#a9bbae]">{{ message.userName }}</strong>
             <span v-if="message.createdAt">{{ formatTime(message.createdAt) }}</span>
             <button
               v-if="chat.canDelete(message)"
               type="button"
               class="transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100"
-              :class="chat.deletingIds.includes(message.id) ? 'cursor-wait text-[#718577]' : 'text-[#ff9999] hover:text-[#ffc0c0]'"
+              :class="
+                chat.deletingIds.includes(message.id)
+                  ? 'cursor-wait text-[#718577]'
+                  : 'text-[#ff9999] hover:text-[#ffc0c0]'
+              "
               :disabled="chat.deletingIds.includes(message.id)"
               :aria-label="'Nachricht von ' + message.userName + ' löschen'"
               @click="handleDelete(message)"
@@ -127,7 +151,11 @@ function formatTime(date: Date) {
           </div>
           <p
             class="rounded-2xl px-3.5 py-2.5 text-left text-sm leading-6"
-            :class="isOwnMessage(message) ? 'rounded-tr-md bg-[#74ef9f] text-[#06150c]' : 'rounded-tl-md bg-white/6 text-[#dce9df]'"
+            :class="
+              isOwnMessage(message)
+                ? 'rounded-tr-md bg-[#74ef9f] text-[#06150c]'
+                : 'rounded-tl-md bg-white/6 text-[#dce9df]'
+            "
           >
             {{ message.text }}
           </p>
@@ -135,7 +163,11 @@ function formatTime(date: Date) {
       </article>
     </div>
 
-    <p v-if="chat.error" class="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-xs text-[#ffaaaa]" role="alert">
+    <p
+      v-if="chat.error"
+      class="border-t border-red-300/10 bg-red-300/5 px-5 py-2 text-xs text-[#ffaaaa]"
+      role="alert"
+    >
       {{ chat.error }}
     </p>
 
@@ -157,9 +189,45 @@ function formatTime(date: Date) {
           {{ chat.sending ? '…' : 'Senden' }}
         </button>
       </div>
-      <p v-if="draft.length >= 400" class="mt-1.5 text-right text-[11px]" :class="draft.length > 500 ? 'text-[#ff9999]' : 'text-[#718577]'">
+      <p
+        v-if="draft.length >= 400"
+        class="mt-1.5 text-right text-[11px]"
+        :class="draft.length > 500 ? 'text-[#ff9999]' : 'text-[#718577]'"
+      >
         {{ draft.length }} / 500
       </p>
     </form>
   </section>
 </template>
+
+<style scoped>
+.chat-shell {
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.28),
+    0 0 50px rgba(116, 239, 159, 0.035);
+}
+.chat-live {
+  animation: chat-pulse 1.8s ease-in-out 3;
+}
+.chat-message {
+  animation: message-in 380ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+@keyframes chat-pulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.72);
+  }
+}
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45rem) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-live,
+  .chat-message {
+    animation: none;
+  }
+}
+</style>

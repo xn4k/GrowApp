@@ -12,7 +12,7 @@ import {
   updateDoc,
   type DocumentData,
 } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { db } from '@/lib/firebase-db'
 import { useAuthStore } from './auth'
 
 export type GrowStatus = 'planned' | 'running' | 'harvested' | 'aborted'
@@ -30,7 +30,9 @@ export interface Grow {
 }
 
 export type NewGrow = Omit<Grow, 'id' | 'createdAt' | 'updatedAt'>
-type GrowPatch = Partial<Pick<Grow, 'name' | 'startDate' | 'vegDays' | 'flowerDays' | 'status' | 'notes'>>
+type GrowPatch = Partial<
+  Pick<Grow, 'name' | 'startDate' | 'vegDays' | 'flowerDays' | 'status' | 'notes'>
+>
 
 const statuses: GrowStatus[] = ['planned', 'running', 'harvested', 'aborted']
 
@@ -94,7 +96,9 @@ export const useGrowsStore = defineStore('grows', {
       try {
         const growsQuery = query(this.colRef(), orderBy('createdAt', 'desc'))
         const snapshot = await getDocs(growsQuery)
-        this.grows = snapshot.docs.map((snapshotDoc) => parseGrow(snapshotDoc.id, snapshotDoc.data()))
+        this.grows = snapshot.docs.map((snapshotDoc) =>
+          parseGrow(snapshotDoc.id, snapshotDoc.data()),
+        )
       } catch (reason: unknown) {
         this.error = errorMessage(reason)
         throw reason

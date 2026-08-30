@@ -1,11 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import HomeView from '@/views/HomeView.vue'
+import HomeExperienceView from '@/views/HomeExperienceView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior: () => ({ top: 0 }),
   routes: [
-    { path: '/', name: 'home', component: HomeView },
+    { path: '/', name: 'home', component: HomeExperienceView },
     {
       path: '/planner',
       name: 'planner',
@@ -15,14 +16,17 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/LoginView.vue'),
+      component: () => import('@/views/LoginExperienceView.vue'),
     },
   ],
 })
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
-  await auth.initOnce()
+
+  if (to.meta.requiresAuth || to.name === 'login') {
+    await auth.initOnce()
+  }
 
   if (to.meta.requiresAuth && !auth.user) {
     return { name: 'login', query: { next: to.fullPath } }

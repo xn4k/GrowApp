@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { format } from 'date-fns'
 import GlobalChatFeed from '@/components/GlobalChatFeed.vue'
-import {
-  isGrowStatus,
-  useGrowsStore,
-  type Grow,
-  type GrowStatus,
-} from '@/stores/grows'
-import {
-  cycleSnapshot,
-  harvestDateISO,
-  type CycleSnapshot,
-} from '@/utils/grow'
+import CountUp from '@/components/motion/CountUp.vue'
+import RevealOnScroll from '@/components/motion/RevealOnScroll.vue'
+import SpotlightCard from '@/components/motion/SpotlightCard.vue'
+import { isGrowStatus, useGrowsStore, type Grow, type GrowStatus } from '@/stores/grows'
+import { cycleSnapshot, harvestDateISO, type CycleSnapshot } from '@/utils/grow'
 
 type FilterValue = 'all' | GrowStatus
 
@@ -38,7 +32,9 @@ const statusLabels: Record<GrowStatus, string> = {
 
 const harvest = computed(() => harvestDateISO(start.value, veg.value, flower.value))
 const activeCount = computed(() => store.grows.filter((grow) => grow.status === 'running').length)
-const harvestedCount = computed(() => store.grows.filter((grow) => grow.status === 'harvested').length)
+const harvestedCount = computed(
+  () => store.grows.filter((grow) => grow.status === 'harvested').length,
+)
 const filteredGrows = computed(() => {
   if (filter.value === 'all') return store.grows
   return store.grows.filter((grow) => grow.status === filter.value)
@@ -50,6 +46,10 @@ onMounted(async () => {
   } catch {
     // Der Store zeigt die passende Fehlermeldung im Dashboard.
   }
+})
+
+onBeforeUnmount(() => {
+  store.clear()
 })
 
 async function addGrow() {
@@ -105,7 +105,12 @@ async function changeStatus(grow: Grow, value: unknown) {
 }
 
 async function removeGrow(grow: Grow) {
-  if (!window.confirm('„' + grow.name + '“ wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) return
+  if (
+    !window.confirm(
+      '„' + grow.name + '“ wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
+    )
+  )
+    return
 
   deleting.value.push(grow.id)
   try {
@@ -150,11 +155,16 @@ function statusTone(growStatus: GrowStatus) {
 
 <template>
   <div class="page-shell">
-    <section class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <RevealOnScroll
+      as="section"
+      class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between"
+    >
       <div>
         <p class="eyebrow">Persönliches Dashboard</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Mein Growboard</h1>
-        <p class="mt-2 max-w-2xl text-[#91a99a]">Zyklen planen, Fortschritt einordnen und Beobachtungen direkt am Grow festhalten.</p>
+        <p class="mt-2 max-w-2xl text-[#91a99a]">
+          Zyklen planen, Fortschritt einordnen und Beobachtungen direkt am Grow festhalten.
+        </p>
       </div>
       <label class="w-full sm:w-44">
         <span class="field-label">Ansicht filtern</span>
@@ -166,24 +176,28 @@ function statusTone(growStatus: GrowStatus) {
           <option value="aborted">Abgebrochen</option>
         </select>
       </label>
-    </section>
+    </RevealOnScroll>
 
-    <section class="mt-7 grid gap-3 sm:grid-cols-3">
-      <div class="subtle-card">
+    <RevealOnScroll as="section" class="mt-7 grid gap-3 sm:grid-cols-3" :delay="50">
+      <SpotlightCard class="subtle-card stat-card" :tilt="false">
         <p class="text-xs font-semibold uppercase tracking-wider text-[#718577]">Gesamt</p>
-        <p class="mt-2 text-3xl font-semibold">{{ store.grows.length }}</p>
-      </div>
-      <div class="subtle-card">
+        <p class="mt-2 text-3xl font-semibold"><CountUp :value="store.grows.length" /></p>
+      </SpotlightCard>
+      <SpotlightCard class="subtle-card stat-card" :tilt="false">
         <p class="text-xs font-semibold uppercase tracking-wider text-[#718577]">Aktiv</p>
-        <p class="mt-2 text-3xl font-semibold text-[#74ef9f]">{{ activeCount }}</p>
-      </div>
-      <div class="subtle-card">
+        <p class="mt-2 text-3xl font-semibold text-[#74ef9f]"><CountUp :value="activeCount" /></p>
+      </SpotlightCard>
+      <SpotlightCard class="subtle-card stat-card" :tilt="false">
         <p class="text-xs font-semibold uppercase tracking-wider text-[#718577]">Geerntet</p>
-        <p class="mt-2 text-3xl font-semibold">{{ harvestedCount }}</p>
-      </div>
-    </section>
+        <p class="mt-2 text-3xl font-semibold"><CountUp :value="harvestedCount" /></p>
+      </SpotlightCard>
+    </RevealOnScroll>
 
-    <p v-if="store.error" class="mt-5 rounded-xl border border-red-300/15 bg-red-300/7 px-4 py-3 text-sm text-[#ffaaaa]" role="alert">
+    <p
+      v-if="store.error"
+      class="mt-5 rounded-xl border border-red-300/15 bg-red-300/7 px-4 py-3 text-sm text-[#ffaaaa]"
+      role="alert"
+    >
       {{ store.error }}
     </p>
 
@@ -196,27 +210,56 @@ function statusTone(growStatus: GrowStatus) {
         <form class="mt-6 space-y-4" @submit.prevent="addGrow">
           <div>
             <label class="field-label" for="grow-name">Name</label>
-            <input id="grow-name" v-model="name" class="field-control" maxlength="80" placeholder="z. B. Polar Gelato" required>
+            <input
+              id="grow-name"
+              v-model="name"
+              class="field-control"
+              maxlength="80"
+              placeholder="z. B. Polar Gelato"
+              required
+            />
           </div>
 
           <div>
             <label class="field-label" for="grow-start">Startdatum</label>
-            <input id="grow-start" v-model="start" class="field-control" type="date" required>
+            <input id="grow-start" v-model="start" class="field-control" type="date" required />
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="field-label" for="veg-days">Vegetation</label>
               <div class="relative">
-                <input id="veg-days" v-model.number="veg" class="field-control pr-12" type="number" min="0" max="365" required>
-                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#718577]">Tage</span>
+                <input
+                  id="veg-days"
+                  v-model.number="veg"
+                  class="field-control pr-12"
+                  type="number"
+                  min="0"
+                  max="365"
+                  required
+                />
+                <span
+                  class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#718577]"
+                  >Tage</span
+                >
               </div>
             </div>
             <div>
               <label class="field-label" for="flower-days">Blüte</label>
               <div class="relative">
-                <input id="flower-days" v-model.number="flower" class="field-control pr-12" type="number" min="0" max="365" required>
-                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#718577]">Tage</span>
+                <input
+                  id="flower-days"
+                  v-model.number="flower"
+                  class="field-control pr-12"
+                  type="number"
+                  min="0"
+                  max="365"
+                  required
+                />
+                <span
+                  class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#718577]"
+                  >Tage</span
+                >
               </div>
             </div>
           </div>
@@ -250,31 +293,51 @@ function statusTone(growStatus: GrowStatus) {
           <span class="text-sm text-[#718577]">{{ filteredGrows.length }} Einträge</span>
         </div>
 
-        <div v-if="store.loading" class="surface-card grid min-h-52 place-items-center text-sm text-[#718577]">
+        <div
+          v-if="store.loading"
+          class="surface-card grid min-h-52 place-items-center text-sm text-[#718577]"
+        >
           Grow-Daten werden geladen…
         </div>
 
-        <div v-else-if="filteredGrows.length === 0" class="surface-card grid min-h-52 place-items-center text-center">
+        <div
+          v-else-if="filteredGrows.length === 0"
+          class="surface-card grid min-h-52 place-items-center text-center"
+        >
           <div>
             <p class="text-lg font-semibold">Hier ist noch Platz.</p>
             <p class="mt-1 max-w-sm text-sm leading-6 text-[#718577]">
-              {{ filter === 'all' ? 'Lege links deinen ersten Grow an.' : 'Für diesen Filter gibt es noch keine Einträge.' }}
+              {{
+                filter === 'all'
+                  ? 'Lege links deinen ersten Grow an.'
+                  : 'Für diesen Filter gibt es noch keine Einträge.'
+              }}
             </p>
           </div>
         </div>
 
         <div v-else class="space-y-4">
-          <article v-for="grow in filteredGrows" :key="grow.id" class="surface-card">
+          <SpotlightCard
+            v-for="grow in filteredGrows"
+            :key="grow.id"
+            as="article"
+            class="surface-card grow-card"
+            :tilt="false"
+          >
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="truncate text-xl font-semibold">{{ grow.name }}</h3>
-                  <span class="rounded-full border px-2.5 py-1 text-[11px] font-semibold" :class="statusTone(grow.status)">
+                  <span
+                    class="rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+                    :class="statusTone(grow.status)"
+                  >
                     {{ phaseLabel(grow) }}
                   </span>
                 </div>
                 <p class="mt-1 text-sm text-[#718577]">
-                  Start {{ grow.startDate }} · Veg {{ grow.vegDays }} T. · Blüte {{ grow.flowerDays }} T.
+                  Start {{ grow.startDate }} · Veg {{ grow.vegDays }} T. · Blüte
+                  {{ grow.flowerDays }} T.
                 </p>
               </div>
 
@@ -285,7 +348,9 @@ function statusTone(growStatus: GrowStatus) {
                 :aria-label="'Status von ' + grow.name"
                 @change="changeStatus(grow, ($event.target as HTMLSelectElement).value)"
               >
-                <option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option>
+                <option v-for="(label, value) in statusLabels" :key="value" :value="value">
+                  {{ label }}
+                </option>
               </select>
             </div>
 
@@ -300,13 +365,17 @@ function statusTone(growStatus: GrowStatus) {
                   :style="{ width: progress(grow) + '%' }"
                 ></div>
               </div>
-              <p class="mt-2 text-xs text-[#718577]">Prognose: {{ harvestDateISO(grow.startDate, grow.vegDays, grow.flowerDays) }}</p>
+              <p class="mt-2 text-xs text-[#718577]">
+                Prognose: {{ harvestDateISO(grow.startDate, grow.vegDays, grow.flowerDays) }}
+              </p>
             </div>
 
             <div class="mt-5">
               <div class="mb-1.5 flex items-center justify-between">
                 <label class="text-sm font-medium" :for="'notes-' + grow.id">Notizen</label>
-                <span v-if="savingNotes.includes(grow.id)" class="text-xs text-[#718577]">Speichert…</span>
+                <span v-if="savingNotes.includes(grow.id)" class="text-xs text-[#718577]"
+                  >Speichert…</span
+                >
               </div>
               <textarea
                 :id="'notes-' + grow.id"
@@ -329,7 +398,7 @@ function statusTone(growStatus: GrowStatus) {
                 {{ deleting.includes(grow.id) ? 'Wird gelöscht…' : 'Grow löschen' }}
               </button>
             </div>
-          </article>
+          </SpotlightCard>
         </div>
       </section>
     </div>
@@ -343,3 +412,19 @@ function statusTone(growStatus: GrowStatus) {
     </section>
   </div>
 </template>
+
+<style scoped>
+.stat-card,
+.grow-card {
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+.stat-card:hover,
+.grow-card:hover {
+  border-color: rgba(116, 239, 159, 0.28);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.3),
+    0 0 38px rgba(116, 239, 159, 0.045);
+}
+</style>

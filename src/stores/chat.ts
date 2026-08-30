@@ -13,7 +13,7 @@ import {
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { db } from '@/lib/firebase-db'
 import { useAuthStore } from './auth'
 
 export interface ChatMessage {

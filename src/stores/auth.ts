@@ -1,15 +1,5 @@
 import { defineStore } from 'pinia'
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut as firebaseSignOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth'
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
-import { auth, db, googleProvider } from '@/lib/firebase'
+import type { User } from 'firebase/auth'
 
 export interface PublicUser {
   uid: string
@@ -39,6 +29,10 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async isAdministrator(uid: string) {
       try {
+        const [{ doc, getDoc }, { db }] = await Promise.all([
+          import('firebase/firestore'),
+          import('@/lib/firebase-db'),
+        ])
         const snapshot = await getDoc(doc(db, 'admins', uid))
         return snapshot.exists() && snapshot.data().enabled === true
       } catch {
@@ -63,34 +57,47 @@ export const useAuthStore = defineStore('auth', {
     initOnce() {
       if (this._readyPromise) return this._readyPromise
 
-      this._readyPromise = new Promise<void>((resolve) => {
-        let resolved = false
-        const finish = () => {
-          this.ready = true
-          if (!resolved) {
-            resolved = true
-            resolve()
-          }
-        }
+      this._readyPromise = Promise.all([import('firebase/auth'), import('@/lib/firebase-auth')])
+        .then(
+          ([{ onAuthStateChanged }, { auth }]) =>
+            new Promise<void>((resolve) => {
+              let resolved = false
+              const finish = () => {
+                this.ready = true
+                if (!resolved) {
+                  resolved = true
+                  resolve()
+                }
+              }
 
-        onAuthStateChanged(
-          auth,
-          (firebaseUser) => {
-            void this.applyFirebaseUser(firebaseUser).finally(finish)
-          },
-          () => {
-            this.error = 'Die Anmeldung konnte nicht initialisiert werden.'
-            this.user = null
-            finish()
-          },
+              onAuthStateChanged(
+                auth,
+                (firebaseUser) => {
+                  void this.applyFirebaseUser(firebaseUser).finally(finish)
+                },
+                () => {
+                  this.error = 'Die Anmeldung konnte nicht initialisiert werden.'
+                  this.user = null
+                  finish()
+                },
+              )
+            }),
         )
-      })
+        .catch(() => {
+          this.error = 'Die Anmeldung konnte nicht initialisiert werden.'
+          this.user = null
+          this.ready = true
+        })
 
       return this._readyPromise
     },
 
     async saveProfile(firebaseUser: User) {
       try {
+        const [{ doc, serverTimestamp, setDoc }, { db }] = await Promise.all([
+          import('firebase/firestore'),
+          import('@/lib/firebase-db'),
+        ])
         await setDoc(
           doc(db, 'users', firebaseUser.uid),
           {
@@ -105,6 +112,10 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async signUp(email: string, password: string, displayName: string) {
+      const [{ createUserWithEmailAndPassword, updateProfile }, { auth }] = await Promise.all([
+        import('firebase/auth'),
+        import('@/lib/firebase-auth'),
+      ])
       const credential = await createUserWithEmailAndPassword(auth, email, password)
       await updateProfile(credential.user, { displayName: displayName.slice(0, 40) })
       await this.applyFirebaseUser(credential.user)
@@ -112,23 +123,36 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async signIn(email: string, password: string) {
+      const [{ signInWithEmailAndPassword }, { auth }] = await Promise.all([
+        import('firebase/auth'),
+        import('@/lib/firebase-auth'),
+      ])
       const credential = await signInWithEmailAndPassword(auth, email, password)
       await this.applyFirebaseUser(credential.user)
     },
 
     async signInWithGoogle() {
+      const [{ signInWithPopup }, { auth, googleProvider }] = await Promise.all([
+        import('firebase/auth'),
+        import('@/lib/firebase-auth'),
+      ])
       const credential = await signInWithPopup(auth, googleProvider)
       await this.applyFirebaseUser(credential.user)
       await this.saveProfile(credential.user)
     },
 
     async refreshAdminStatus() {
+      const { auth } = await import('@/lib/firebase-auth')
       if (!auth.currentUser) return
       await this.applyFirebaseUser(auth.currentUser)
     },
 
     async signOut() {
-      await firebaseSignOut(auth)
+      const [{ signOut }, { auth }] = await Promise.all([
+        import('firebase/auth'),
+        import('@/lib/firebase-auth'),
+      ])
+      await signOut(auth)
       this.user = null
     },
   },
