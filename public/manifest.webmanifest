@@ -1,0 +1,12 @@
+{
+  "name": "Plantlog – Pflanzenjournal",
+  "short_name": "Plantlog",
+  "lang": "de",
+  "start_url": "/planner",
+  "display": "standalone",
+  "theme_color": "#07110d",
+  "background_color": "#07110d",
+  "icons": [
+    { "src": "/plantlog.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

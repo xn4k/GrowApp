@@ -19,6 +19,8 @@ Die UID steht in der Firebase Console unter **Authentication → Users**.
 firebase deploy --only firestore:rules,firestore:indexes
 ```
 
-Die Regeln erlauben Administratoren, Nachrichten aus `globalMessages` zu löschen.
+Die neuen Regeln erlauben Administratoren, Nachrichten aus `communityMessages` zu löschen.
+Der Altbestand in `globalMessages` bleibt gesperrt. Vor einer Übernahme muss er auf
+personenbezogene Angaben geprüft werden. Die Rolle gibt keinen Zugriff auf fremde Journale.
 Normale Mitglieder dürfen nur ihre eigenen Nachrichten löschen. Niemand kann sich über
 den Browser selbst zum Administrator machen.

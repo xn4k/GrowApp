@@ -31,6 +31,7 @@ export function estimatedHarvestDate(start: string, veg = 0, flower = 0): Date |
   const startDate = parseLocalDate(start)
   if (!startDate) return null
 
+  if (!Number.isFinite(veg) || !Number.isFinite(flower)) return null
   const totalDays = Math.max(0, Math.round(veg)) + Math.max(0, Math.round(flower))
   return addDays(startDate, totalDays)
 }
@@ -56,6 +57,9 @@ export function cycleSnapshot(
   }
 
   const elapsedDays = differenceInCalendarDays(startOfDay(today), startDate)
+  if (totalDays === 0) {
+    return { progress: 0, remainingDays: 0, elapsedDays: Math.max(0,elapsedDays), phaseLabel: elapsedDays < 0 ? 'Geplant' : 'Aktiv' }
+  }
   const progress = totalDays > 0
     ? Math.min(100, Math.max(0, Math.round((elapsedDays / totalDays) * 100)))
     : 0

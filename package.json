@@ -8,11 +8,14 @@
   },
   "scripts": {
     "dev": "vite --configLoader native",
+    "dev:emulator": "vite --configLoader native --mode emulator --host 127.0.0.1 --port 4173 --strictPort",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-plantlog",
+    "test:rules": "node --test tests/firestore.rules.mjs",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview --configLoader native",
     "test:unit": "vitest run --configLoader runner",
-    "test:e2e": "start-server-and-test preview http://localhost:4173 'cypress run --e2e'",
-    "test:e2e:dev": "start-server-and-test 'vite dev --configLoader native --port 4173' http://localhost:4173 'cypress open --e2e'",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:e2e:dev": "node tests/e2e.mjs --open",
     "build-only": "vite build --configLoader native",
     "type-check": "vue-tsc --build",
     "lint:oxlint": "oxlint . --fix -D correctness --ignore-path .gitignore",
@@ -24,6 +27,11 @@
     "check": "run-s type-check lint:check test:unit build-only",
     "format": "prettier --write src/"
   },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "^1.14.7"
+    }
+  },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "date-fns": "^4.4.0",
@@ -34,14 +42,13 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@tsconfig/node22": "^22.0.5",
-    "@types/jsdom": "^27.0.0",
     "@types/node": "^22.20.1",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vitest/eslint-plugin": "^1.6.25",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
-    "@vue/test-utils": "^2.4.11",
     "@vue/tsconfig": "^0.8.1",
     "cypress": "^15.19.0",
     "eslint": "^9.39.5",
@@ -53,10 +60,9 @@
     "npm-run-all2": "^8.0.4",
     "oxlint": "^1.76.0",
     "prettier": "^3.9.6",
-    "start-server-and-test": "^2.1.5",
     "typescript": "~5.9.3",
-    "vite": "^7.3.1",
-    "vitest": "^3.2.7",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
     "vue-tsc": "^3.3.9"
   }
 }

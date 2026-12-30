@@ -11,9 +11,5 @@ const pinia = createPinia()
 
 app.use(pinia)
 app.use(router)
-await router.isReady()
 app.mount('#app')
-
-window.setTimeout(() => {
-  void useAuthStore().initOnce()
-}, 2500)
+void useAuthStore().initOnce()

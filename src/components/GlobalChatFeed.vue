@@ -14,7 +14,7 @@ const canSend = computed(() => {
 })
 
 watch(
-  () => chat.messages.length,
+  () => chat.messages[chat.messages.length - 1]?.id,
   async () => {
     await nextTick()
     if (feed.value) feed.value.scrollTop = feed.value.scrollHeight
@@ -89,7 +89,9 @@ function formatTime(date: Date) {
             Beta
           </span>
         </div>
-        <p class="mt-1 text-xs text-[#718577]">Anzeigenamen statt öffentlicher E-Mail-Adressen</p>
+        <p class="mt-1 text-sm text-[#91a99a]">
+          Alle Mitglieder sehen deine Nachricht und deinen Anzeigenamen. Teile keine privaten Daten.
+        </p>
       </div>
       <span
         v-if="auth.user?.isAdmin"
@@ -105,7 +107,7 @@ function formatTime(date: Date) {
       </div>
 
       <div
-        v-else-if="chat.messages.length === 0"
+        v-else-if="!chat.error && chat.messages.length === 0"
         class="grid h-full place-items-center text-center"
       >
         <div>
@@ -128,10 +130,11 @@ function formatTime(date: Date) {
         </span>
         <div class="max-w-[82%]" :class="{ 'text-right': isOwnMessage(message) }">
           <div
-            class="mb-1 flex items-center gap-2 text-xs text-[#718577]"
+            class="mb-1 flex flex-wrap items-center gap-2 text-xs text-[#91a99a]"
             :class="{ 'justify-end': isOwnMessage(message) }"
           >
             <strong class="font-semibold text-[#a9bbae]">{{ message.userName }}</strong>
+            <span>#{{ message.userId.slice(0, 6) }}</span>
             <span v-if="message.createdAt">{{ formatTime(message.createdAt) }}</span>
             <button
               v-if="chat.canDelete(message)"
@@ -169,6 +172,14 @@ function formatTime(date: Date) {
       role="alert"
     >
       {{ chat.error }}
+      <button
+        v-if="!chat.unsub"
+        type="button"
+        class="secondary-button"
+        @click="chat.initListener()"
+      >
+        Erneut laden
+      </button>
     </p>
 
     <form class="border-t border-white/8 p-3 sm:p-4" @submit.prevent="handleSubmit">
@@ -178,6 +189,7 @@ function formatTime(date: Date) {
           <textarea
             id="chat-message"
             v-model="draft"
+            :disabled="chat.sending"
             class="field-control min-h-11 resize-none !py-2.5"
             rows="1"
             maxlength="500"
@@ -210,6 +222,7 @@ function formatTime(date: Date) {
   animation: chat-pulse 1.8s ease-in-out 3;
 }
 .chat-message {
+  overflow-wrap: anywhere;
   animation: message-in 380ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 @keyframes chat-pulse {

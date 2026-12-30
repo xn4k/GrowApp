@@ -5,6 +5,13 @@ Dieses Projekt folgt der Struktur von [Keep a Changelog](https://keepachangelog.
 
 ---
 
+## Produktionsstand nach 0.10.0
+
+- Datiertes Journal mit Fotos, vollständiger Bearbeitung, Suche und wiederherstellbarem Archiv.
+- JSON-Sicherung, Importvorschau, Live-Aktualisierung und Schutz vor konkurrierenden Änderungen.
+- Neues Chat-Schema, strengere Regeln, lokale Emulatoren und Browserprüfungen.
+- Details und bekannte Grenzen im [Projektstatus](./PROJEKTSTATUS.md).
+
 ## [0.9.4] – 2025-11-06
 ### 🚀 Verbesserungen
 - **Refactor:** Firebase Auth-Initialisierung überarbeitet (`initOnce()` statt `init`)
@@ -77,7 +84,7 @@ Dieses Projekt folgt der Struktur von [Keep a Changelog](https://keepachangelog.
 
 ---
 
-## 📌 Geplant / In Arbeit
+## 📌 Historische Planung vor 0.10.0
 - [ ] Öffentlicher Firestore-Feed (`/publicFeed`)
 - [ ] Upload von Grow-Fotos
 - [ ] Offline-Modus (Firestore Cache)

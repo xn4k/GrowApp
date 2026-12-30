@@ -1,4 +1,8 @@
 {
   "indexes": [],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "photos", "fieldPath": "jpeg", "indexes": [] },
+    { "collectionGroup": "entries", "fieldPath": "text", "indexes": [] },
+    { "collectionGroup": "grows", "fieldPath": "notes", "indexes": [] }
+  ]
 }

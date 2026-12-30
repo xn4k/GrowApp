@@ -25,6 +25,7 @@ async function logout() {
   shellError.value = ''
   signingOut.value = true
   try {
+    if (route.meta.requiresAuth && (await router.push('/'))) return
     await auth.signOut()
   } catch {
     shellError.value = 'Abmelden fehlgeschlagen. Bitte versuche es noch einmal.'
@@ -37,6 +38,11 @@ async function logout() {
 <template>
   <div class="app-frame">
     <AuroraBackdrop class="global-aurora" variant="subtle" />
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-[#07110d] focus:p-4"
+      >Zum Inhalt</a
+    >
 
     <header class="app-header">
       <div class="nav-shell">
@@ -63,7 +69,7 @@ async function logout() {
               <span>{{ auth.user.displayName.slice(0, 1).toUpperCase() }}</span>
               <div>
                 <strong>{{ auth.user.displayName }}</strong>
-                <small><i></i>{{ auth.user.isAdmin ? 'Admin online' : 'Member online' }}</small>
+                <small><i></i>{{ auth.user.isAdmin ? 'Administration' : 'Mitglied' }}</small>
               </div>
             </div>
             <button
@@ -78,27 +84,30 @@ async function logout() {
               </svg>
             </button>
           </template>
-          <RouterLink v-else to="/login" class="primary-button nav-login"
+          <RouterLink v-else-if="auth.ready" to="/login" class="primary-button nav-login"
             >Anmelden <span>↗</span></RouterLink
           >
+          <span v-else class="text-sm text-[#91a99a]" role="status">Laden…</span>
         </div>
       </div>
     </header>
 
     <p v-if="shellError" class="shell-error" role="alert">{{ shellError }}</p>
 
-    <main>
+    <main id="main" tabindex="-1">
       <RouterView v-slot="{ Component }">
-        <Transition name="route" mode="out-in">
-          <component :is="Component" />
+        <Transition v-if="!route.meta.requiresAuth" name="route" mode="out-in">
+          <component :is="Component" v-if="Component" />
+          <p v-else class="page-shell" role="status">Plantlog wird geladen…</p>
         </Transition>
+        <component :is="Component" v-else-if="auth.user" :key="auth.user.uid" />
       </RouterView>
     </main>
 
     <footer class="app-footer">
       <div>
-        <span class="footer-brand"><i></i>Plantlog system online</span>
-        <p>Private Grow-Daten. Klare Zyklen. Weniger Noise.</p>
+        <span class="footer-brand"><i></i>Plantlog</span>
+        <p>Dein privates Pflanzenjournal</p>
       </div>
       <p>Built for every phase · 2026</p>
     </footer>
@@ -265,8 +274,8 @@ async function logout() {
 }
 .icon-button {
   display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 1px solid #ffffff12;
   border-radius: 0.65rem;
@@ -352,6 +361,12 @@ async function logout() {
   }
 }
 @media (max-width: 520px) {
+  .nav-shell {
+    gap: 0.55rem;
+  }
+  .nav-pill:not(:has(a:nth-child(2))) {
+    display: none;
+  }
   .brand > span:last-child,
   .nav-pill a:first-child {
     display: none;

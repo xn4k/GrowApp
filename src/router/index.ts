@@ -7,6 +7,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
   routes: [
     { path: '/', name: 'home', component: HomeExperienceView },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
     {
       path: '/planner',
       name: 'planner',

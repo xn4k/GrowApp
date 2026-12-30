@@ -1,7 +1,31 @@
-@import "tailwindcss";
-@import "./base.css";
+@import 'tailwindcss';
+@import './base.css' layer(base);
 
 @layer components {
+  .muted {
+    @apply text-sm leading-6;
+    color: #a4bbad;
+  }
+
+  .warning {
+    @apply rounded-xl border border-red-300/20 bg-red-300/5 p-3 text-sm;
+    color: #ffb3b3;
+  }
+
+  .text-action {
+    @apply min-h-11 text-sm font-semibold hover:underline;
+    color: var(--accent);
+  }
+
+  .primary-button,
+  .secondary-button {
+    min-height: 2.75rem;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+  }
+
   .page-shell {
     @apply mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12;
   }
@@ -30,14 +54,14 @@
   }
 
   .field-control {
-    @apply w-full rounded-xl border px-3.5 py-2.5 transition;
+    @apply min-h-11 w-full min-w-0 max-w-full rounded-xl border px-3 py-2.5 transition;
     border-color: var(--border-strong);
     color: var(--text);
     background: rgba(3, 12, 7, 0.58);
   }
 
   .field-control::placeholder {
-    color: #6f8476;
+    color: #92a699;
   }
 
   .field-control:hover {

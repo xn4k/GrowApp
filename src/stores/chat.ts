@@ -1,20 +1,19 @@
 import { defineStore } from 'pinia'
 import {
-  addDoc,
   collection,
-  deleteDoc,
   doc,
   limit,
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   Timestamp,
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase-db'
-import { useAuthStore } from './auth'
+import { safeName, useAuthStore } from './auth'
 
 export interface ChatMessage {
   id: string
@@ -24,17 +23,6 @@ export interface ChatMessage {
   createdAt: Date | null
 }
 
-function fallbackName(userId: string) {
-  return 'Grower-' + userId.slice(0, 6).toUpperCase()
-}
-
-function safeMessageName(value: unknown, userId: string) {
-  if (typeof value !== 'string') return fallbackName(userId)
-  const name = value.trim()
-  if (!name || name.includes('@')) return fallbackName(userId)
-  return name.slice(0, 40)
-}
-
 function parseMessage(id: string, data: DocumentData): ChatMessage {
   const userId = typeof data.userId === 'string' ? data.userId : ''
 
@@ -42,7 +30,7 @@ function parseMessage(id: string, data: DocumentData): ChatMessage {
     id,
     text: typeof data.text === 'string' ? data.text : '',
     userId,
-    userName: safeMessageName(data.userName, userId),
+    userName: safeName(data.userName, userId),
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt.toDate() : null,
   }
 }
@@ -69,7 +57,7 @@ export const useChatStore = defineStore('chat', {
 
       this.error = ''
       const messagesQuery = query(
-        collection(db, 'globalMessages'),
+        collection(db, 'communityMessages'),
         orderBy('createdAt', 'desc'),
         limit(50),
       )
@@ -83,6 +71,7 @@ export const useChatStore = defineStore('chat', {
           this.isLoaded = true
         },
         () => {
+          this.unsub = null
           this.error = 'Der Chat konnte nicht geladen werden.'
           this.isLoaded = true
         },
@@ -94,24 +83,41 @@ export const useChatStore = defineStore('chat', {
       const trimmed = text.trim()
 
       if (!auth.user) throw new Error('not-authenticated')
-      if (!trimmed) return
+      if (!trimmed || this.sending) return
       if (trimmed.length > 500) throw new Error('message-too-long')
 
+      const { uid, displayName } = auth.user
       this.sending = true
       this.error = ''
 
       try {
-        await addDoc(collection(db, 'globalMessages'), {
-          text: trimmed,
-          userId: auth.user.uid,
-          userName: auth.user.displayName,
-          createdAt: serverTimestamp(),
+        const message = doc(collection(db, 'communityMessages'))
+        await runTransaction(db, async (tx) => {
+          if (auth.user?.uid !== uid || !navigator.onLine) throw new Error('offline')
+          tx.set(
+            doc(db, 'users', uid),
+            {
+              displayName,
+              updatedAt: serverTimestamp(),
+              lastMessageId: message.id,
+              lastMessageAt: serverTimestamp(),
+            },
+            { merge: true },
+          )
+          tx.set(message, {
+            text: trimmed,
+            userId: uid,
+            userName: displayName,
+            createdAt: serverTimestamp(),
+          })
         })
       } catch (reason: unknown) {
-        this.error = 'Die Nachricht konnte nicht gesendet werden.'
+        if (auth.user?.uid === uid)
+          this.error =
+            'Senden fehlgeschlagen. Prüfe deine Verbindung und warte mindestens drei Sekunden zwischen Nachrichten.'
         throw reason
       } finally {
-        this.sending = false
+        if (auth.user?.uid === uid) this.sending = false
       }
     },
 
@@ -127,7 +133,10 @@ export const useChatStore = defineStore('chat', {
       this.error = ''
 
       try {
-        await deleteDoc(doc(db, 'globalMessages', message.id))
+        await runTransaction(db, async (tx) => {
+          if (!this.canDelete(message) || !navigator.onLine) throw new Error('offline')
+          tx.delete(doc(db, 'communityMessages', message.id))
+        })
       } catch (reason: unknown) {
         this.error = 'Die Nachricht konnte nicht gelöscht werden.'
         throw reason

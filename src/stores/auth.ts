@@ -8,14 +8,15 @@ export interface PublicUser {
   isAdmin: boolean
 }
 
-function fallbackName(uid: string) {
-  return 'Grower-' + uid.slice(0, 6).toUpperCase()
+export function validName(name: string) {
+  return (
+    [...name].length >= 2 && name.length <= 40 && name === name.trim() && !/[@\p{C}]/u.test(name)
+  )
 }
 
-function safeDisplayName(user: User) {
-  const name = user.displayName?.trim()
-  if (name && !name.includes('@')) return name.slice(0, 40)
-  return fallbackName(user.uid)
+export function safeName(value: unknown, uid: string) {
+  const name = typeof value === 'string' ? value.trim() : ''
+  return validName(name) ? name : 'Grower-' + uid.slice(0, 6).toUpperCase()
 }
 
 export const useAuthStore = defineStore('auth', {
@@ -40,7 +41,7 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    async applyFirebaseUser(firebaseUser: User | null) {
+    applyFirebaseUser(firebaseUser: User | null) {
       if (!firebaseUser) {
         this.user = null
         return
@@ -49,9 +50,13 @@ export const useAuthStore = defineStore('auth', {
       this.user = {
         uid: firebaseUser.uid,
         email: firebaseUser.email,
-        displayName: safeDisplayName(firebaseUser),
-        isAdmin: await this.isAdministrator(firebaseUser.uid),
+        displayName: safeName(firebaseUser.displayName, firebaseUser.uid),
+        isAdmin: false,
       }
+      const current = this.user
+      void this.isAdministrator(current.uid).then((enabled) => {
+        if (this.user === current) current.isAdmin = enabled
+      })
     },
 
     initOnce() {
@@ -73,7 +78,8 @@ export const useAuthStore = defineStore('auth', {
               onAuthStateChanged(
                 auth,
                 (firebaseUser) => {
-                  void this.applyFirebaseUser(firebaseUser).finally(finish)
+                  this.applyFirebaseUser(firebaseUser)
+                  finish()
                 },
                 () => {
                   this.error = 'Die Anmeldung konnte nicht initialisiert werden.'
@@ -101,7 +107,7 @@ export const useAuthStore = defineStore('auth', {
         await setDoc(
           doc(db, 'users', firebaseUser.uid),
           {
-            displayName: safeDisplayName(firebaseUser),
+            displayName: safeName(firebaseUser.displayName, firebaseUser.uid),
             updatedAt: serverTimestamp(),
           },
           { merge: true },
@@ -117,9 +123,10 @@ export const useAuthStore = defineStore('auth', {
         import('@/lib/firebase-auth'),
       ])
       const credential = await createUserWithEmailAndPassword(auth, email, password)
-      await updateProfile(credential.user, { displayName: displayName.slice(0, 40) })
-      await this.applyFirebaseUser(credential.user)
-      await this.saveProfile(credential.user)
+      await updateProfile(credential.user, { displayName })
+      if (auth.currentUser !== credential.user) return
+      this.applyFirebaseUser(credential.user)
+      void this.saveProfile(credential.user)
     },
 
     async signIn(email: string, password: string) {
@@ -127,8 +134,8 @@ export const useAuthStore = defineStore('auth', {
         import('firebase/auth'),
         import('@/lib/firebase-auth'),
       ])
-      const credential = await signInWithEmailAndPassword(auth, email, password)
-      await this.applyFirebaseUser(credential.user)
+      await signInWithEmailAndPassword(auth, email, password)
+      if (this.user?.uid !== auth.currentUser?.uid) this.applyFirebaseUser(auth.currentUser)
     },
 
     async signInWithGoogle() {
@@ -137,14 +144,9 @@ export const useAuthStore = defineStore('auth', {
         import('@/lib/firebase-auth'),
       ])
       const credential = await signInWithPopup(auth, googleProvider)
-      await this.applyFirebaseUser(credential.user)
-      await this.saveProfile(credential.user)
-    },
-
-    async refreshAdminStatus() {
-      const { auth } = await import('@/lib/firebase-auth')
-      if (!auth.currentUser) return
-      await this.applyFirebaseUser(auth.currentUser)
+      if (auth.currentUser !== credential.user) return
+      this.applyFirebaseUser(credential.user)
+      void this.saveProfile(credential.user)
     },
 
     async signOut() {

@@ -61,17 +61,16 @@ const progressOffset = computed(() => circumference * (1 - selectedPlant.value.p
         <RevealOnScroll class="hero__copy" :distance="18">
           <div class="system-kicker">
             <span class="live-dot"></span>
-            Grow intelligence · online
-            <i>v0.10</i>
+            Privates Pflanzenjournal
           </div>
           <h1>Your grow.<span class="shiny-text">Fully dialed in.</span></h1>
           <p class="hero__lead">
-            Phasen, Notizen und Erntefenster in einem lebendigen Control Center. Weniger
-            Tabellengefühl. Mehr Klarheit über das, was gerade wirklich wächst.
+            Halte mit Fotos und Notizen fest, wie sich deine Pflanzen entwickeln.
+            Verfolge die einzelnen Phasen vom ersten Tag bis zur Ernte.
           </p>
           <div class="hero__actions">
             <RouterLink :to="auth.user ? '/planner' : '/login'" class="primary-button hero-button">
-              {{ auth.user ? 'Control Center öffnen' : 'Grow starten' }} <span>↗</span>
+              {{ auth.user ? 'Zum Growboard' : 'Grow starten' }} <span>↗</span>
             </RouterLink>
             <a href="#system" class="secondary-button hero-button"
               >System entdecken <span>↓</span></a
@@ -88,7 +87,7 @@ const progressOffset = computed(() => circumference * (1 - selectedPlant.value.p
             </div>
             <div>
               <dt><CountUp :value="0" /></dt>
-              <dd>E-Mails im Chat</dd>
+              <dd>öffentliche Journale</dd>
             </div>
           </dl>
         </RevealOnScroll>
@@ -97,8 +96,8 @@ const progressOffset = computed(() => circumference * (1 - selectedPlant.value.p
           <SpotlightCard class="command-card">
             <header class="command-bar">
               <span class="window-dots"><i></i><i></i><i></i></span>
-              <small>PLANTLOG / LIVE CYCLE</small>
-              <b><i></i> SYNCED</b>
+              <small>PLANTLOG / ZYKLUS</small>
+              <b><i></i> BEISPIEL</b>
             </header>
             <div class="plant-tabs" role="tablist" aria-label="Beispielpflanzen">
               <button
@@ -218,8 +217,8 @@ const progressOffset = computed(() => circumference * (1 - selectedPlant.value.p
           <SpotlightCard class="feature-card" glow="95, 215, 255">
             <span class="feature-number blue">03</span>
             <p class="mono-label">Members only</p>
-            <h3>Community ohne Datenleck.</h3>
-            <p>Anzeigenamen statt E-Mail-Adressen. Eigene Moderation inklusive.</p>
+            <h3>Austausch mit Mitgliedern.</h3>
+            <p>Schreibe unter deinem Anzeigenamen und lösche eigene Nachrichten bei Bedarf.</p>
             <div class="avatars" aria-hidden="true"><i>GF</i><i>NL</i><i>PO</i><i>+8</i></div>
           </SpotlightCard>
         </RevealOnScroll>

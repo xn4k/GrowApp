@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AuroraBackdrop from '@/components/motion/AuroraBackdrop.vue'
 import RevealOnScroll from '@/components/motion/RevealOnScroll.vue'
 import SpotlightCard from '@/components/motion/SpotlightCard.vue'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore, validName } from '@/stores/auth'
 
 type Mode = 'login' | 'register'
 
@@ -21,12 +21,15 @@ const heading = computed(() => (mode.value === 'login' ? 'Welcome back.' : 'Join
 
 function destination() {
   const next = route.query.next
-  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//')
-    ? next
-    : '/planner'
+  return typeof next === 'string' && /^\/planner(?:[?#]|$)/.test(next) ? next : '/planner'
 }
 
 async function submit() {
+  if (loading.value) return
+  if (mode.value === 'register' && !validName(displayName.value.trim())) {
+    error.value = 'Bitte wähle einen Anzeigenamen mit 2 bis 40 Zeichen ohne @ oder Steuerzeichen.'
+    return
+  }
   error.value = ''
   loading.value = true
   try {
@@ -113,10 +116,12 @@ function humanizeAuthError(reason: unknown) {
 
       <RevealOnScroll :delay="100">
         <SpotlightCard class="auth-card" glow="116, 239, 159" :tilt="false">
-          <div class="mode-switch" role="tablist" aria-label="Anmeldemodus">
+          <div class="mode-switch" role="group" aria-label="Anmeldemodus">
             <button
               type="button"
               :class="{ active: mode === 'login' }"
+              :aria-pressed="mode === 'login'"
+              :disabled="loading"
               @click="changeMode('login')"
             >
               Login
@@ -124,9 +129,11 @@ function humanizeAuthError(reason: unknown) {
             <button
               type="button"
               :class="{ active: mode === 'register' }"
+              :aria-pressed="mode === 'register'"
+              :disabled="loading"
               @click="changeMode('register')"
             >
-              Register
+              Registrieren
             </button>
           </div>
           <p class="eyebrow">
@@ -136,8 +143,8 @@ function humanizeAuthError(reason: unknown) {
           <p class="auth-lead">
             {{
               mode === 'login'
-                ? 'Öffne dein persönliches Control Center.'
-                : 'Deine E-Mail bleibt privat und erscheint nie im Chat.'
+                ? 'Öffne dein persönliches Pflanzenjournal.'
+                : 'Im Chat ist dein Anzeigename für Mitglieder sichtbar.'
             }}
           </p>
 
@@ -179,14 +186,12 @@ function humanizeAuthError(reason: unknown) {
                 required
               />
             </div>
-            <p v-if="error" class="auth-error" role="alert">{{ error }}</p>
+            <p v-if="error || auth.error" class="auth-error" role="alert">
+              {{ error || auth.error }}
+            </p>
             <button class="primary-button submit-button" type="submit" :disabled="loading">
               {{
-                loading
-                  ? 'Connecting…'
-                  : mode === 'login'
-                    ? 'Control Center öffnen'
-                    : 'Account erstellen'
+                loading ? 'Verbinden…' : mode === 'login' ? 'Growboard öffnen' : 'Account erstellen'
               }}
               <span>↗</span>
             </button>

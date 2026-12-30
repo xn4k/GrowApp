@@ -35,3 +35,10 @@ coverage
 # Vitest
 __screenshots__/
 .env
+.env.*
+!.env.example
+/creds.txt
+*service-account*.json
+*firebase-adminsdk*.json
+.firebase/
+/cypress/downloads/
